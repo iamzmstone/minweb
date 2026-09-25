@@ -16,15 +16,15 @@
 (def Utf8-bom "\uFEFF")
 
 (def ^:private ^:const accepted-env-prefixes
-  ;; cprop \u81EA\u8EAB\u53EA\u4ECE System/getenv \u8BFB\u5168\u91CF,\u6211\u4EEC\u624B\u5DE5\u7B5B\u51FA\u8FD9\u4E9B\u524D\u7F00
-  ;; \u7136\u540E\u7528 clojure.core/merge \u6CE8\u5165(load-config \u5185\u7F6E\u7684 substitute
-  ;; \u7528 contains-in? \u5B88\u62A4,\u53EA\u8986\u76D6 config.edn \u91CC\u5DF2\u6709\u7684 key;
-  ;; :env/:override-with \u90FD\u4E0D\u80FD\u52A0\u65B0 key)
+  ;; cprop 自身只从 System/getenv 读全量,我们手工筛出这些前缀
+  ;; 然后用 clojure.core/merge 注入(load-config 内置的 substitute
+  ;; 用 contains-in? 守护,只覆盖 config.edn 里已有的 key;
+  ;; :env/:override-with 都不能加新 key)
   #{"MINWEB_" "DINGTALK_" "OSS_"})
 
 (defn- env-override-map
-  "\u4ECE System/getenv \u7B5B\u767D\u540D\u5355\u524D\u7F00,\u7ECF cprop \u7684 read-env-map + sys->map
-   \u8F6C\u6210\u9876\u5C42 keyword \u2192 value \u7684 map(load-config \u4E4B\u5916\u7684 merge \u7528)"
+  "从 System/getenv 筛白名单前缀,经 cprop 的 read-env-map + sys->map
+   转成顶层 keyword → value 的 map(load-config 之外的 merge 用)"
   []
   (let [sys-env (System/getenv)
         kept (into {}

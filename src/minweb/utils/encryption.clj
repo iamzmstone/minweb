@@ -18,9 +18,12 @@
 
 (defn- hex->bytes
   [hex]
-  (->> (.toByteArray (BigInteger. hex 16))
-       (drop-while #(= % 0))
-       byte-array))
+  ;; 逐字节解析:不能用 BigInteger —— toByteArray 是补码表示,高位为 1 时会多出
+  ;; 一个 0 符号字节,而去掉前导 0 又会吃掉真正以 0x00 开头的 salt/hash,
+  ;; 约 1/256 的概率导致 password= 误判为 false
+  (byte-array
+   (map #(unchecked-byte (Long/parseLong (subs hex % (+ % 2)) 16))
+        (range 0 (count hex) 2))))
 
 (defn hash-password
   "Hash password with PBKDF2-SHA256, 16-byte salt, 600k iterations.

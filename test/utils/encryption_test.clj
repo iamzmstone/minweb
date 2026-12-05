@@ -25,6 +25,12 @@
     (let [b (byte-array [(byte -1) (byte 0) (byte 127)])]
       (is (= "ff007f" (#'enc/bytes->hex b))))))
 
+(deftest hex->bytes-test
+  (testing "parses hex pairs and keeps leading zero bytes"
+    (let [b (#'enc/hex->bytes "00ff7f")]
+      (is (= 3 (alength b)))
+      (is (= [0 -1 127] (vec b))))))
+
 (deftest hash-password-format-test
   (testing "new hash format is 4-part with algo + iter prefix"
     (let [h (enc/hash-password "password")
@@ -46,6 +52,13 @@
     (let [h (enc/hash-password "secret")]
       (is (enc/password= h "secret"))
       (is (not (enc/password= h "wrong"))))))
+
+(deftest password=-leading-zero-salt-test
+  (testing "salt starting with 0x00 still verifies"
+    (let [salt (byte-array (map unchecked-byte
+                                [0 11 22 33 44 55 66 77 88 99 110 121 132 143 154 165]))]
+      (is (enc/password= (enc/hash-password "secret" salt) "secret"))
+      (is (not (enc/password= (enc/hash-password "secret" salt) "wrong"))))))
 
 (deftest password=-legacy-compat-test
   (testing "legacy 2-part hash still verifies"

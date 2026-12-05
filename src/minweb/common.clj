@@ -16,24 +16,24 @@
 (def Utf8-bom "\uFEFF")
 
 (def ^:private ^:const accepted-env-prefixes
-  ;; cprop 自身只从 System/getenv 读全量,我们手工筛出这些前缀
+  ;; cprop 的 from-env 会把 System/getenv 全量转成顶层 keyword map
+  ;; (小写 + 单下划线变连字符,MINWEB_PORT → :minweb-port),我们手工筛出这些前缀
   ;; 然后用 clojure.core/merge 注入(load-config 内置的 substitute
   ;; 用 contains-in? 守护,只覆盖 config.edn 里已有的 key;
   ;; :env/:override-with 都不能加新 key)
-  #{"MINWEB_" "DINGTALK_" "OSS_"})
+  ;; 注意:筛的是转换后的 key,所以前缀写成连字符形式
+  #{"MINWEB-" "DINGTALK-" "OSS-"})
 
 (defn- env-override-map
-  "从 System/getenv 筛白名单前缀,经 cprop 的 read-env-map + sys->map
+  "从 System/getenv 筛白名单前缀,经 cprop 的 from-env
    转成顶层 keyword → value 的 map(load-config 之外的 merge 用)"
   []
-  (let [sys-env (System/getenv)
-        kept (into {}
-                   (filter
-                    (fn [[k _]]
-                      (some #(str/starts-with? (name k) %)
-                            accepted-env-prefixes))
-                    sys-env))]
-    (cs/sys->map (cs/read-env-map kept {}))))
+  (into {}
+        (filter
+         (fn [[k _]]
+           (some #(str/starts-with? (str/upper-case (name k)) %)
+                 accepted-env-prefixes))
+         (cs/from-env))))
 
 (def env
   (merge

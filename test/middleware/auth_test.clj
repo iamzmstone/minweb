@@ -33,4 +33,11 @@
     (let [user {:user/privs [:switch]}]
       (is (true? (auth/authorized? user "/switch")))
       (is (true? (auth/authorized? user "/sw-info")))
-      (is (false? (auth/authorized? user "/search"))))))
+      (is (false? (auth/authorized? user "/search")))))
+  (testing "paths with parameters are checked by their first segment"
+    (let [admin-user {:user/privs [:admin]}
+          user {:user/privs [:search]}]
+      (is (true? (auth/authorized? admin-user "/mgmt/usr")))
+      (is (true? (auth/authorized? admin-user "/show-modal/usr/1")))
+      (is (true? (auth/authorized? admin-user "/delete-it/usr/1")))
+      (is (false? (auth/authorized? user "/mgmt/usr"))))))

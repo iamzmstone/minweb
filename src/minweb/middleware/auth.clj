@@ -32,12 +32,16 @@
          (:search privileges)
          (:admin privileges))))
 
+(defn- priv-path
+  "The key under which `path` is listed in `restricted-pages` and the
+   privilege sets: its first segment with a leading slash, so that
+   \"/mgmt/usr\" is checked as \"/mgmt\"."
+  [path]
+  (str "/" (second (str/split path #"/"))))
+
 (defn path-restricted?
   [path]
-  (let [path (->> (str/split path #"\/")
-                  second
-                  (str "/"))]
-    (contains? restricted-pages path)))
+  (contains? restricted-pages (priv-path path)))
 
 (defn authorized?
   [user path]
@@ -46,7 +50,7 @@
         privilege-paths (reduce #(concat %1 (get privileges %2 [])) [] user-privs-keywords)
         ;; Combine with base user-privs (paths all users can access)
         all-privs (into user-privs privilege-paths)]
-    (contains? all-privs path)))
+    (contains? all-privs (priv-path path))))
 
 (defn wrap-auth
   [handler]

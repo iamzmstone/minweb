@@ -4,7 +4,7 @@
    [clojure.string :as str]
    [hiccup2.core :refer [html]]
    [selmer.parser :as selmer]
-   [minweb.common :refer [env Tpl-root]]
+   [minweb.common :refer [env]]
    [minweb.middleware.security :as sec]
    [minweb.utils.session :refer [current-user]]
    [minweb.view.core :as c :refer [log-user]]
@@ -159,11 +159,17 @@
                :else (k d))]
     [:td {:class (str default " " cls)} show]))
 
+(def Template-path
+  "Classpath path of the admin page template. The template lives next to this
+   view so that it is on the classpath of the applications that depend on
+   minweb."
+  "minweb/view/admin/page_main.tpl")
+
 (defn template
   "The admin page template, read from the classpath."
   []
-  (or (io/resource (str Tpl-root "/page_main.tpl"))
-      (throw (ex-info (str "找不到后台管理模板 " Tpl-root "/page_main.tpl") {}))))
+  (or (io/resource Template-path)
+      (throw (ex-info (str "找不到后台管理模板 " Template-path) {}))))
 
 (defn render
   "Render the admin page template. The CSP nonce is passed along so the

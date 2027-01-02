@@ -1,4 +1,4 @@
-{:paths ["src" "resources/template"]
+{:paths ["src"]
  :deps
  {cprop/cprop {:mvn/version "0.1.21"}
   ring/ring {:mvn/version "1.14.1"}

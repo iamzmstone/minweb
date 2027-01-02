@@ -4,6 +4,7 @@
    [hiccup2.core :refer [html]]
    [selmer.parser :refer [render-file]]
    [minweb.common :refer [env Tpl-root]]
+   [minweb.middleware.security :as sec]
    [minweb.utils.session :refer [current-user]]
    [minweb.view.core :as c :refer [log-user]]
    [minweb.database.user :as user]
@@ -11,6 +12,27 @@
 
 (def Mgmt-items
   {:usr "用户"})
+
+(def Default-icon
+  "Icon for the menu items the application adds."
+  [:svg.h-6.w-6.text-white
+   {:xmlns "http://www.w3.org/2000/svg" :fill "none" :viewBox "0 0 24 24"
+    :stroke-width "1.5" :stroke "currentColor"}
+   [:path {:stroke-linecap "round" :stroke-linejoin "round"
+           :d "m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"}]])
+
+(defn menu-items
+  "Sidebar entries: label and URL. The extra entries are the ones the
+   application adds."
+  [extra]
+  (concat (for [[k v] Mgmt-items]
+            [(str v "管理") (str "/mgmt/" (name k))])
+          extra))
+
+(def Extra-menu-items
+  "Sidebar entries the application configures: label and URL. The config key
+   is :admin-menu."
+  (vec (:admin-menu env)))
 
 (def Icons
   [[:svg.h-6.w-6.text-white
@@ -20,11 +42,10 @@
             :d "M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"}]]])
 
 (def Menu-items
-  (for [[k v] Mgmt-items]
-    [(str v "管理") (str "/mgmt/" (name k))]))
+  (menu-items Extra-menu-items))
 
 (def Menu
-  (let [merged (map conj Menu-items Icons)]
+  (let [merged (map conj Menu-items (concat Icons (repeat Default-icon)))]
     (html
      [:nav
       [:ul
@@ -138,8 +159,11 @@
     [:td {:class (str default " " cls)} show]))
 
 (defn render
+  "Render the admin page template. The CSP nonce is passed along so the
+   inline script in the template is allowed to run."
   [m]
-  (render-file (str Tpl-root "/page_main.tpl") m))
+  (render-file (str Tpl-root "/page_main.tpl")
+               (assoc m :nonce (sec/*csp-nonce*))))
 
 (defn del-style
   [t id]

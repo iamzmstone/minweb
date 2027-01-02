@@ -36,7 +36,7 @@
                    p-3 mt-auto">
        &copy; 2025 网管2.0系统管理 绍兴电信云中台
     </footer>
-    <script>
+    <script nonce="{{nonce}}">
         function hideFlashMessage() {
           const flash = document.getElementById('flashMessage');
           flash.style.opacity = '0';
@@ -45,5 +45,6 @@
     </script>
     <script src="/static/js/htmx.min.js"></script>
     <script src="/static/js/hyperscript.min.js"></script>
+    <script src="/static/js/minweb.js"></script>
 </body>
 </html>

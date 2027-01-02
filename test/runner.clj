@@ -16,6 +16,7 @@
    'middleware.session-test
    'middleware.request-log-test
    'view.core-test
+   'view.admin-test
    'view.layout-test
    'view.components-test
    'view.render-integration-test

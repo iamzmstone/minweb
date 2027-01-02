@@ -49,4 +49,25 @@
       (is (not (str/includes? html "onchange")))))
   (testing "the selected size is the one from the session"
     (let [html (str (h/html (l/paginator {:session {:page-size 60}} 1 3 "/admin")))]
-      (is (str/includes? html "selected")))))
+      (is (str/includes? html "selected"))))
+  (testing "the links keep the query parameters of the request"
+    (let [html (str (h/html (l/paginator {:query-params {"q" "abc" "x" "1"}}
+                                         1 3 "/admin")))]
+      (is (str/includes? html "q=abc"))
+      (is (str/includes? html "x=1"))
+      (is (str/includes? html "page=2"))))
+  (testing "the links encode the query parameters"
+    (let [html (str (h/html (l/paginator {:query-params {"q" "a b"}}
+                                         1 3 "/admin")))]
+      (is (str/includes? html "q=a+b"))
+      (is (not (str/includes? html "q=a b")))))
+  (testing "the links work without parsed query parameters"
+    (let [html (str (h/html (l/paginator {:query-string "q=abc&x=1"}
+                                         1 3 "/admin")))]
+      (is (str/includes? html "q=abc"))
+      (is (str/includes? html "x=1"))))
+  (testing "the previous link appears on the second page"
+    (let [html (str (h/html (l/paginator {:query-params {"q" "abc"}}
+                                         2 3 "/admin")))]
+      (is (str/includes? html "page=1"))
+      (is (str/includes? html "page=3")))))

@@ -25,4 +25,20 @@
     (is (= "" (r/query-params->url {}))))
   (testing "handles edge cases"
     (is (string? (r/query-params->url
-                  {"key" "value with spaces"})))))
+                  {"key" "value with spaces"}))))
+  (testing "encodes keys and values"
+    (is (= "key=value+with+spaces"
+           (r/query-params->url {"key" "value with spaces"})))
+    (is (= "q=a%26b" (r/query-params->url {"q" "a&b"})))
+    (is (= "a%3Db=1" (r/query-params->url {"a=b" "1"})))))
+
+(deftest request-query-params-test
+  (testing "uses the parsed parameters when the request has them"
+    (is (= {"q" "abc"} (r/request-query-params
+                        {:query-params {"q" "abc"}}))))
+  (testing "parses the raw query string when there are no parsed parameters"
+    (is (= {"q" "a b" "page" "2"}
+           (r/request-query-params {:query-string "q=a+b&page=2"}))))
+  (testing "returns an empty map when the request has no query string"
+    (is (= {} (r/request-query-params {})))
+    (is (= {} (r/request-query-params {:query-string ""})))))

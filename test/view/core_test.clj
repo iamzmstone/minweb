@@ -1,6 +1,8 @@
 (ns view.core-test
   (:require
+   [clojure.string :as str]
    [clojure.test :refer [deftest is testing]]
+   [hiccup2.core :as h]
    [minweb.view.core :as c]))
 
 (deftest badge-test
@@ -229,3 +231,12 @@
   (testing "renders page title"
     (let [result (c/page-title {:title "Dashboard" :subtitle "Overview"})]
       (is (vector? result)))))
+
+(deftest base64-upload-test
+  (testing "the file input carries the target id, not an inline handler"
+    (let [html (str (h/html (c/form-input {:type "base64-upload"
+                                           :name "file"
+                                           :id "f1"})))]
+      (is (str/includes? html "data-base64-target"))
+      (is (str/includes? html "f1"))
+      (is (not (str/includes? html "onchange"))))))

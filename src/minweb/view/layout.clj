@@ -1,5 +1,6 @@
 (ns minweb.view.layout
   (:require
+   [clojure.string :as str]
    [minweb.middleware.auth :refer [authorized?]]
    [minweb.common :refer [env]]
    [hiccup2.core :as h]
@@ -15,15 +16,34 @@
    ["/logout" "登出"]
    ["/about" "关于"]])
 
+(defn- header
+  "Request header value, case-insensitive."
+  [req hname]
+  (let [headers (:headers req)
+        want (str/lower-case hname)]
+    (or (get headers want)
+        (some (fn [[k v]] (when (= want (str/lower-case k)) v))
+              headers))))
+
 (defn change-page-size
-  "Persist paginator page-size selection into session and bounce back to referer."
+  "Persist paginator page-size selection into session and bounce back to referer.
+   Htmx requests get an HX-Redirect header so the page reloads in place; a
+   plain form post gets a 302. A size that is not a positive number keeps the
+   session as it is."
   [req]
-  (let [size (parse-long (get-in req [:params "page-size"]))
-        from (or (get-in req [:headers "referer"]) "/")
-        new-session (assoc (:session req) :page-size size)]
-    {:status 302
-     :headers {"Location" from}
-     :session new-session}))
+  (let [size (some-> (get-in req [:params "page-size"]) parse-long)
+        from (or (header req "referer") "/")
+        new-session (cond-> (:session req)
+                      (pos-int? size) (assoc :page-size size))]
+    (if (header req "hx-request")
+      {:status 200
+       :headers {"HX-Redirect" from
+                 "Content-Type" "text/html; charset=utf-8"}
+       :body ""
+       :session new-session}
+      {:status 302
+       :headers {"Location" from}
+       :session new-session})))
 
 (defn search
   "Stub search endpoint — echoes the query back so the form doesn't 404.
@@ -50,17 +70,21 @@
                           (merge q {"page" (- current-page 1)}))))]
     [:div.mt-6.flex.justify-between.items-center
      [:div
-      [:form {:method "post" :action "/change-page-size"}
+      [:form {:method "post" :action "/change-page-size"
+              ;; The CSP uses a nonce, so inline event handlers are ignored by
+              ;; the browser. Submit the form with Htmx instead.
+              :hx-post "/change-page-size"
+              :hx-trigger "change"
+              :hx-swap "none"}
        (c/csrf-token)
        [:span.text-sm.text-gray-700 "显示"]
-       [:select (merge {:class sel-cls}
-                       {:id "sel-ps"
-                        :name "page-size"
-                        :onchange "this.form.submit()"}
-                       (c/csp-nonce-attr))
+       [:select {:class sel-cls
+                 :id "sel-ps"
+                 :name "page-size"}
         (for [s sizes]
           [:option {:value s :selected (= ps s)}
-           s])]]]
+           s])]
+       [:button.text-gray-600.hover:underline.px-2.py-2 {:type "submit"} "确定"]]]
      [:nav.relative.z-0.inline-flex.shadow-sm.-space-x-px
       {:aria-label "Pagination"}
       [:a (merge {:class a-cls}
@@ -190,7 +214,8 @@
        [:div.max-w-7xl.mx-auto.text-center.text-gray-500.text-sm
         "© 2026 iamzmstone"]]
       [:script {:src "/static/js/htmx.min.js"}]
-      [:script {:src "/static/js/hyperscript.min.js"}]]])))
+      [:script {:src "/static/js/hyperscript.min.js"}]
+      [:script {:src "/static/js/minweb.js"}]]])))
 
 (defn modal [& {:keys [id title content actions]}]
   [:div.modal.fade {:tabindex -1 :id id}
@@ -247,7 +272,8 @@
         [:main.flex-1.p-6
          body]]]
       [:script {:src "/static/js/htmx.min.js"}]
-      [:script {:src "/static/js/hyperscript.min.js"}]]])))
+      [:script {:src "/static/js/hyperscript.min.js"}]
+      [:script {:src "/static/js/minweb.js"}]]])))
 
 (defn error-page [status title message]
   (str

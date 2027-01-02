@@ -118,6 +118,11 @@ OSS_ENDPOINT=oss-cn-hangzhou.aliyuncs.com
 
 注意:加新 key 后,如果 DB `config` 表已经初始化,可能需要在调用方跑一次同步命令(本项目是 `bb db-seed :force`)。
 
+## 前端约定
+
+- **CSP 用 nonce 形式，内联事件处理器不生效。** `script-src 'self' 'nonce-…'` 下，Chrome 不认 nonce 用于内联事件处理器，`onchange="this.form.submit()"` 这类属性不会被注册，元素上的 `onchange` 是 null。要交互就用 Htmx（`hx-post`、`hx-trigger`、`hx-swap`）、hyperscript（`_="on click …"`），或者放进 `resources/public/js/minweb.js`。
+- **页面里的行为放在同源脚本里。** `resources/public/js/minweb.js` 处理需要文件读写的交互，靠事件委托，动态插入的元素也能生效。
+
 ## Testing
 
 ```bash

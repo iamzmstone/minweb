@@ -3,8 +3,7 @@
 (ns minweb.view.form
   (:require
    [minweb.view.config
-    :refer [input-size-classes merge-classes]]
-   [minweb.middleware.security :as sec]))
+    :refer [input-size-classes merge-classes]]))
 
 (defn form-input
   "Form input with consistent API.
@@ -91,9 +90,10 @@
       [:div.my-2
        (when label [:label {:for id-c :class label-c} label])
        [:input.form-control
-        (merge {:type "file" :required required
-                :onchange (str "base64_upload('" id-c "', this)")}
-               (when sec/*csp-nonce* {:nonce sec/*csp-nonce*}))]
+        ;; The file is read by minweb.js: inline event handlers are ignored
+        ;; under the nonce-based CSP.
+        {:type "file" :required required
+         :data-base64-target id-c}]
        [:input {:type "hidden" :name name :id id-c}]
        (when error [:span.text-sm.text-red-600.mt-1 error])]
 

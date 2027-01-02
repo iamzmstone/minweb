@@ -1,8 +1,9 @@
 (ns minweb.view.admin.core
   (:require
+   [clojure.java.io :as io]
    [clojure.string :as str]
    [hiccup2.core :refer [html]]
-   [selmer.parser :refer [render-file]]
+   [selmer.parser :as selmer]
    [minweb.common :refer [env Tpl-root]]
    [minweb.middleware.security :as sec]
    [minweb.utils.session :refer [current-user]]
@@ -158,12 +159,19 @@
                :else (k d))]
     [:td {:class (str default " " cls)} show]))
 
+(defn template
+  "The admin page template, read from the classpath."
+  []
+  (or (io/resource (str Tpl-root "/page_main.tpl"))
+      (throw (ex-info (str "找不到后台管理模板 " Tpl-root "/page_main.tpl") {}))))
+
 (defn render
   "Render the admin page template. The CSP nonce is passed along so the
    inline script in the template is allowed to run."
   [m]
-  (render-file (str Tpl-root "/page_main.tpl")
-               (assoc m :nonce (sec/*csp-nonce*))))
+  (let [t (slurp (template))
+        ctx (assoc m :nonce sec/*csp-nonce*)]
+    (selmer/render t ctx)))
 
 (defn del-style
   [t id]
